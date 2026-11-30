@@ -57,7 +57,7 @@ re-reporting the same findings. Chunk findings are matched by directory and code
   to Cencosud's security team and taken down
   ([write-up](https://www.brodersendarknews.com/p/disco-jumbo-y-vea-un-estudiante-de)).
 - **Follow-up:** a full-catalog sweep of **35 Argentine VTEX stores, 318,000+
-  products** with [`deep-scan/deep_scan.py`](deep-scan/deep_scan.py) (below). It found a
+  products**, using the full-catalog approach described below. It found a
   **stored XSS** on a bank-owned marketplace, reported privately; details stay private
   until it's fixed.
 
@@ -66,7 +66,8 @@ re-reporting the same findings. Chunk findings are matched by directory and code
 The nightly scan watches the pages listed in `targets.yaml`. The Cencosud skimmer lived
 somewhere else: inside product descriptions, which no page list covers. `deep_scan.py`
 walks a VTEX store's **entire catalog** and checks every text field of every product.
-It uses only Python's standard library.
+It uses only Python's standard library, and ships configured for Jumbo, Disco, Vea and
+Carrefour (`STORES` at the top of the file).
 
 - **VTEX stops paginating at item 2,500**, so a large category is split by subcategory
   and, if that isn't enough, by price range (bisection) until every slice fits.
