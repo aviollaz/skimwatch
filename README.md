@@ -51,6 +51,52 @@ re-reporting the same findings. Chunk findings are matched by directory and code
   hook, a miner, a cloaked redirect and a clean store.</sub>
 </p>
 
+## Results
+
+- **October 2026:** the skimmer in Jumbo, Disco and Vea's product descriptions, reported
+  to Cencosud's security team and taken down
+  ([write-up](https://www.brodersendarknews.com/p/disco-jumbo-y-vea-un-estudiante-de)).
+- **Follow-up:** a full-catalog sweep of **35 Argentine VTEX stores, 318,000+
+  products**, using the full-catalog approach described below. It found a
+  **stored XSS** on a bank-owned marketplace, reported privately; details stay private
+  until it's fixed.
+
+## Deep catalog scan
+
+The nightly scan watches the pages listed in `targets.yaml`. The Cencosud skimmer lived
+somewhere else: inside product descriptions, which no page list covers. `deep_scan.py`
+walks a VTEX store's **entire catalog** and checks every text field of every product.
+It uses only Python's standard library, and ships configured for Jumbo, Disco, Vea and
+Carrefour (`STORES` at the top of the file).
+
+- **VTEX stops paginating at item 2,500**, so a large category is split by subcategory
+  and, if that isn't enough, by price range (bisection) until every slice fits.
+- **Search hides out-of-stock products**, which an attacker's payload doesn't care
+  about. A second pass reads the product sitemap and fetches anything the first pass
+  missed.
+- Every string is HTML-unescaped and recursively decoded (base64, `fromCharCode`,
+  escapes) before the same rules as the static layer run on it.
+
+```bash
+python deep-scan/deep_scan.py --stores jumbo,vea
+```
+
+## Problems I ran into
+
+- **The same finding, every night.** Comparing with the previous night only kept
+  re-reporting old findings: the browser loads a different set of scripts on each
+  visit, and bundlers rename chunks on every deploy. "New" now means absent from every
+  scan in the last two weeks, and chunk findings are matched by directory and code
+  rather than file name.
+- **Scripts that hide from scanners.** Some servers send one script to a browser and
+  another to a plain HTTP client. The baseline compares both and flags the difference.
+- **Attacks without a URL to block.** PaperCut (below) loaded its skimmer from an
+  attacker's GitHub account through jsDelivr; blocklisting jsDelivr isn't an option. CDN
+  scripts are now judged by the account they come from.
+- **Testing an attack safely.** The suite needs a real skimmer stealing a real-looking
+  card, so it builds a fake internet with `httptest` and every sample points at
+  `.invalid` domains that can never resolve.
+
 ## Shared checkouts
 
 In November 2026 [Guardio Labs reported PaperCut](https://guard.io/labs/papercut---80-us-newspaper-websites-served-a-credit-card-stealer):
